@@ -12,6 +12,7 @@ import {
 import type { i18n as I18nInstance } from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import {
+  LANGUAGE_LOCALES,
   createSeededI18n,
   localizeWithInstance,
   persistLanguage,
@@ -24,6 +25,8 @@ import {
 
 type AppI18nContextValue = {
   currentLang: SupportedLanguage;
+  /** BCP-47 tag for `currentLang` (`en` / `es` / `fr` / `pt`), for `@/lib/locale-format`. */
+  locale: string;
   switchLanguage: (lang: SupportedLanguage) => void;
   localize: (text: string, values?: Record<string, unknown>) => string;
   instance: I18nInstance;
@@ -83,6 +86,7 @@ export function AppI18nProvider({ catalogs, children }: AppI18nProviderProps) {
   const value = useMemo(
     () => ({
       currentLang,
+      locale: LANGUAGE_LOCALES[currentLang],
       switchLanguage,
       localize,
       instance,

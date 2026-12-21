@@ -3,6 +3,8 @@
 import { Localize } from '@deriv-com/translations';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { formatPercent } from '@/lib/locale-format';
+import { useAppTranslations } from '@/components/custom/i18n-provider';
 import type { DigitStats } from '../lib/types';
 
 interface DigitStatsBarProps {
@@ -16,6 +18,7 @@ export function DigitStatsBar({
   selectedDigit,
   onDigitSelect,
 }: DigitStatsBarProps) {
+  const { locale } = useAppTranslations();
   const maxPct = Math.max(...digitStats.percentages);
   const minPct = Math.min(...digitStats.percentages);
 
@@ -51,7 +54,7 @@ export function DigitStatsBar({
                   !isHighest && !isLowest && 'text-muted-foreground'
                 )}
               >
-                {pct.toFixed(1)}%
+                {formatPercent(pct, 1, locale)}
               </span>
             </div>
           );

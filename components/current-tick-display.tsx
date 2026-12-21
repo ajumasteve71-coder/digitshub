@@ -1,6 +1,8 @@
 'use client';
 
 import { Localize } from '@deriv-com/translations';
+import { formatTickPrice } from '@/lib/locale-format';
+import { useAppTranslations } from '@/components/custom/i18n-provider';
 import type { Tick } from '../lib/types';
 import type { ActiveSymbol } from '../lib/types';
 
@@ -17,6 +19,8 @@ export function CurrentTickDisplay({
   activeSymbol,
   pipSize,
 }: CurrentTickDisplayProps) {
+  const { locale } = useAppTranslations();
+
   if (!tick || !activeSymbol) {
     return (
       <div className="text-center py-3 sm:py-6">
@@ -25,7 +29,7 @@ export function CurrentTickDisplay({
     );
   }
 
-  const priceStr = tick.quote.toFixed(pipSize);
+  const priceStr = formatTickPrice(tick.quote, pipSize, locale);
   const priceWithoutLast = priceStr.slice(0, -1);
   const lastDigitStr = priceStr.slice(-1);
 

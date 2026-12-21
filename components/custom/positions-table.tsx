@@ -15,7 +15,18 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { getSymbolDisplayName } from '@/lib/active-symbols-display-names';
+import {
+  formatAmount,
+  formatInteger,
+  formatBarrier,
+  formatSignedAmount,
+  formatSignedPercent,
+  isGainPosition,
+  closedPositionProfitPercent,
+} from '@/lib/locale-format';
 import { useAppTranslations } from '@/components/custom/i18n-provider';
+import { openPositionProfit } from '@/lib/position-amounts';
+import { pluralCountValues } from '@/lib/i18n';
 import { OpenPositionCard } from './open-position-card';
 import { ClosedPositionCard } from './closed-position-card';
 import type { OpenPosition } from '@/hooks/use-open-positions';
@@ -53,10 +64,14 @@ function getValueColHeader(
 function formatContractType(
   contractType: string,
   labels: Record<string, string>,
-  barrier?: string
+  locale: string,
+  barrier?: string | null
 ): string {
   const label = labels[contractType] ?? contractType;
-  return barrier !== undefined ? `${label} (${barrier})` : label;
+  // The proposal_open_contract schema allows a null barrier, and formatBarrier
+  // returns '' for anything that is not a string: no parentheses in either case.
+  const shown = formatBarrier(barrier, locale);
+  return shown !== '' ? `${label} (${shown})` : label;
 }
 
 export function PositionsTable({
@@ -69,7 +84,7 @@ export function PositionsTable({
   contractTypeLabels = {},
   className,
 }: PositionsTableProps) {
-  const { localize } = useAppTranslations();
+  const { localize, locale } = useAppTranslations();
   const [filter, setFilter] = useState<PositionFilter>('open');
 
   useEffect(() => {
@@ -98,13 +113,13 @@ export function PositionsTable({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="open">
-              {localize('Open ({{count}})', { count: openPositions.length })}
+              {localize('Open ({{count}})', pluralCountValues(openPositions.length, formatInteger(openPositions.length, locale)))}
             </SelectItem>
             <SelectItem value="closed">
-              {localize('Closed ({{count}})', { count: closedPositions.length })}
+              {localize('Closed ({{count}})', pluralCountValues(closedPositions.length, formatInteger(closedPositions.length, locale)))}
             </SelectItem>
             <SelectItem value="all">
-              {localize('All ({{count}})', { count: totalCount })}
+              {localize('All ({{count}})', pluralCountValues(totalCount, formatInteger(totalCount, locale)))}
             </SelectItem>
           </SelectContent>
         </Select>
@@ -200,23 +215,22 @@ function OpenPositionRow({
   onSell: (contractId: number, bidPrice: string) => Promise<void>;
   contractTypeLabels: Record<string, string>;
 }) {
-  const { localize } = useAppTranslations();
-  const profit = parseFloat(pos.profit);
-  const isProfit = profit >= 0;
+  const { localize, locale } = useAppTranslations();
+  const profit = openPositionProfit(pos);
 
   return (
     <TableRow>
       <TableCell className="font-medium">
-        {formatContractType(pos.contract_type, contractTypeLabels, pos.barrier)}
+        {formatContractType(pos.contract_type, contractTypeLabels, locale, pos.barrier)}
       </TableCell>
       <TableCell className="text-muted-foreground">{getSymbolDisplayName(pos.underlying_symbol)}</TableCell>
       <TableCell className="text-right">
-        {parseFloat(pos.buy_price).toFixed(2)} {pos.currency}
+        {formatAmount(pos.buy_price, locale)} {pos.currency}
       </TableCell>
       <TableCell className="text-right">
-        {parseFloat(pos.bid_price).toFixed(2)} {pos.currency}
+        {formatAmount(pos.bid_price, locale)} {pos.currency}
       </TableCell>
-      <ProfitCell profit={profit} profitPct={pos.profit_percentage} currency={pos.currency} isProfit={isProfit} />
+      <ProfitCell profit={profit} profitPct={pos.profit_percentage} currency={pos.currency} locale={locale} />
       <TableCell className="text-right">
         <Button
           size="sm"
@@ -238,23 +252,23 @@ function ClosedPositionRow({
   pos: ClosedPosition;
   contractTypeLabels: Record<string, string>;
 }) {
+  const { locale } = useAppTranslations();
   const profit = pos.sell_price - pos.buy_price;
-  const profitPct = (profit / pos.buy_price) * 100;
-  const isProfit = profit >= 0;
+  const profitPct = closedPositionProfitPercent(pos.buy_price, pos.sell_price);
 
   return (
     <TableRow>
       <TableCell className="font-medium">
-        {formatContractType(pos.contract_type, contractTypeLabels)}
+        {formatContractType(pos.contract_type, contractTypeLabels, locale)}
       </TableCell>
       <TableCell className="text-muted-foreground">{getSymbolDisplayName(pos.underlying_symbol)}</TableCell>
       <TableCell className="text-right">
-        {pos.buy_price.toFixed(2)}
+        {formatAmount(pos.buy_price, locale)}
       </TableCell>
       <TableCell className="text-right">
-        {pos.sell_price.toFixed(2)}
+        {formatAmount(pos.sell_price, locale)}
       </TableCell>
-      <ProfitCell profit={profit} profitPct={profitPct} currency="" isProfit={isProfit} />
+      <ProfitCell profit={profit} profitPct={profitPct} currency="" locale={locale} />
       <TableCell />
     </TableRow>
   );
@@ -264,13 +278,14 @@ function ProfitCell({
   profit,
   profitPct,
   currency,
-  isProfit,
+  locale,
 }: {
   profit: number;
   profitPct: number;
   currency: string;
-  isProfit: boolean;
+  locale: string;
 }) {
+  const isProfit = isGainPosition(profit, profitPct);
   return (
     <TableCell
       className={cn(
@@ -278,10 +293,12 @@ function ProfitCell({
         isProfit ? 'text-green-600' : 'text-destructive'
       )}
     >
-      {isProfit ? '+' : ''}{profit.toFixed(2)}{currency ? ` ${currency}` : ''}
-      <span className="text-xs font-normal ml-1 opacity-70">
-        ({isProfit ? '+' : ''}{profitPct.toFixed(1)}%)
-      </span>
+      {formatSignedAmount(profit, locale)}{currency ? ` ${currency}` : ''}
+      {Number.isFinite(profitPct) && (
+        <span className="text-xs font-normal ml-1 opacity-70">
+          ({formatSignedPercent(profitPct, 1, locale)})
+        </span>
+      )}
     </TableCell>
   );
 }

@@ -41,7 +41,9 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { TradeTypeChips } from '@/components/custom/trade-type-chips';
 import { SymbolSelector } from '@/components/custom/symbol-selector';
 import { useAppTranslations } from '@/components/custom/i18n-provider';
+import { formatAmount, formatPercent, formatTickPrice } from '@/lib/locale-format';
 import { getSubmarketDisplayName } from '@/lib/active-symbols-display-names';
+import { centerInScrollContainer } from '@/lib/scroll-within-frame';
 import { cn } from '@/lib/utils';
 import type { ActiveSymbol, Tick, ProposalInfo, DurationLimits } from '@deriv/core';
 import { CurrentTickDisplay } from './current-tick-display';
@@ -139,13 +141,13 @@ export function ConfigurableBuyButton({
   onBuy,
   isBuying,
 }: ConfigurableBuyButtonProps) {
-  const { localize } = useAppTranslations();
+  const { localize, locale } = useAppTranslations();
 
   const disabled = !isConnected || !proposal || isBuying;
   const label = isBuying
     ? localize('Purchasing...')
     : proposal
-      ? localize('Buy @ {{price}} USD', { price: proposal.askPrice.toFixed(2) })
+      ? localize('Buy @ {{price}} USD', { price: formatAmount(proposal.askPrice, locale) })
       : localize('Buy Contract');
 
   const variants: Record<StyleVariant, () => React.ReactNode> = {
@@ -281,7 +283,7 @@ export function ConfigurableDigitsControls(props: ConfigurableDigitsControlsProp
     showPositionsLink = true,
   } = props;
 
-  const { localize } = useAppTranslations();
+  const { localize, locale } = useAppTranslations();
   const blockLabels = getBlockLabels(localize);
   const digitTradeTypeOptions = getDigitTradeTypeOptions(localize);
   const contractModeOptions = getContractModeOptions(localize);
@@ -297,12 +299,12 @@ export function ConfigurableDigitsControls(props: ConfigurableDigitsControlsProp
     return () => window.clearTimeout(timer);
   }, [rearrangeMode, hasFlashed]);
 
-  // Scroll the selected control into view in edit mode.
+  // Scroll the selected control into view within the editor's own scroll container in edit mode.
   const rowRefs = useRef<Record<string, HTMLElement | null>>({});
   useEffect(() => {
     if (!editMode || !selectedKey) return;
     const el = rowRefs.current[selectedKey];
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (el) centerInScrollContainer(el);
   }, [editMode, selectedKey]);
 
   // ── Trade type (3 styles) ───────────────────────────────────────────────
@@ -400,11 +402,15 @@ export function ConfigurableDigitsControls(props: ConfigurableDigitsControlsProp
           value={activeSymbol?.underlying_symbol ?? ''}
           onValueChange={selectSymbol}
         >
-          <SelectTrigger className="h-11 w-full">
-            <span className="flex items-center gap-2">
+          <SelectTrigger className="h-11 w-full gap-2">
+            {/* A <div>, not a <span>, so the trigger's `[&>span]:line-clamp-1` can't stack the icon over the name. */}
+            <div className="flex min-w-0 items-center gap-2">
               <LineChart className="h-4 w-4 shrink-0 text-primary" />
-              <SelectValue placeholder={localize('Select a symbol')} />
-            </span>
+              {/* Radix SelectValue discards className, so truncation lives on this wrapper. */}
+              <span className="truncate">
+                <SelectValue placeholder={localize('Select a symbol')} />
+              </span>
+            </div>
           </SelectTrigger>
           <SelectContent>
             {renderSymbolGroups(symbols)}
@@ -418,7 +424,7 @@ export function ConfigurableDigitsControls(props: ConfigurableDigitsControlsProp
   // ── Current tick (3 styles) ─────────────────────────────────────────────
   // Real control = CurrentTickDisplay. Same live tick data in every variant.
   const renderTick = () => {
-    const priceStr = currentTick && activeSymbol ? currentTick.quote.toFixed(pipSize) : null;
+    const priceStr = currentTick && activeSymbol ? formatTickPrice(currentTick.quote, pipSize, locale) : null;
     const priceWithoutLast = priceStr ? priceStr.slice(0, -1) : null;
     const lastDigitStr = priceStr ? priceStr.slice(-1) : null;
 
@@ -519,7 +525,7 @@ export function ConfigurableDigitsControls(props: ConfigurableDigitsControlsProp
                             : 'text-muted-foreground',
                     )}
                   >
-                    {pct.toFixed(1)}%
+                    {formatPercent(pct, 1, locale)}
                   </span>
                 </Button>
               );
@@ -556,7 +562,7 @@ export function ConfigurableDigitsControls(props: ConfigurableDigitsControlsProp
                       !isSelected && isLowest && 'text-red-500 font-semibold',
                     )}
                   >
-                    {pct.toFixed(1)}%
+                    {formatPercent(pct, 1, locale)}
                   </span>
                 </Button>
               );
@@ -786,7 +792,7 @@ export function ConfigurableDigitsControls(props: ConfigurableDigitsControlsProp
         isProposalLoading ? (
           <Skeleton className="h-4 w-24" />
         ) : (
-          <span className="text-sm font-bold text-foreground">{proposal!.payout.toFixed(2)} USD</span>
+          <span className="text-sm font-bold text-foreground">{formatAmount(proposal!.payout, locale)} USD</span>
         )
       ) : null;
 

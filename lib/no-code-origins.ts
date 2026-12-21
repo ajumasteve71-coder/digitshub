@@ -28,6 +28,13 @@ export const ALLOWED_ORIGINS = [
   /^https:\/\/blox\.deriv\.com$/,
   /^https:\/\/blox\.deriv\.be$/,
   /^https:\/\/blox\.deriv\.me$/,
+  /^https:\/\/staging-builders\.deriv\.com$/,
+  /^https:\/\/staging-builders\.deriv\.be$/,
+  /^https:\/\/staging-builders\.deriv\.me$/,
+  /^https:\/\/builders\.deriv\.com$/,
+  /^https:\/\/builders\.deriv\.be$/,
+  /^https:\/\/builders\.deriv\.me$/,
+  /^https:\/\/.*\.preview-builders\.deriv\.com$/,
 ];
 
 export function isAllowedOrigin(origin: string): boolean {

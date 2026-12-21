@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useAppTranslations } from '@/components/custom/i18n-provider';
+import { formatAmount } from '@/lib/locale-format';
 import type {
   ContractMode,
   TradeType,
@@ -110,7 +111,7 @@ export function TradeControls({
   isAuthenticated,
   isMobile,
 }: TradeControlsProps) {
-  const { localize } = useAppTranslations();
+  const { localize, locale } = useAppTranslations();
 
   useEffect(() => {
     if (buyError) {
@@ -125,15 +126,15 @@ export function TradeControls({
         description: localize(
           'Buy price: {{buyPrice}} USD | Payout: {{payout}} USD | Balance: {{balance}} USD',
           {
-            buyPrice: buyResult.buyPrice.toFixed(2),
-            payout: buyResult.payout.toFixed(2),
-            balance: buyResult.balanceAfter.toFixed(2),
+            buyPrice: formatAmount(buyResult.buyPrice, locale),
+            payout: formatAmount(buyResult.payout, locale),
+            balance: formatAmount(buyResult.balanceAfter, locale),
           }
         ),
       });
       onClearBuyResult();
     }
-  }, [buyResult, onClearBuyResult, localize]);
+  }, [buyResult, onClearBuyResult, localize, locale]);
 
   const modeOptions = getContractModeOptions(localize)[tradeType];
 
@@ -223,7 +224,7 @@ export function TradeControls({
               <Skeleton className="h-4 w-24" />
             ) : (
               <span className="text-sm font-bold text-foreground">
-                {proposal!.payout.toFixed(2)} USD
+                {formatAmount(proposal!.payout, locale)} USD
               </span>
             )}
           </div>
@@ -247,7 +248,7 @@ export function TradeControls({
             ? localize('Purchasing...')
             : proposal
               ? localize('Buy @ {{price}} USD', {
-                  price: proposal.askPrice.toFixed(2),
+                  price: formatAmount(proposal.askPrice, locale),
                 })
               : localize('Buy Contract')}
         </Button>

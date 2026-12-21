@@ -183,6 +183,18 @@ export function createSeededI18n(catalogs: LocaleCatalogs): i18n {
   return instance;
 }
 
+/**
+ * Interpolation values for a catalog string with a `{{count}}` placeholder,
+ * such as `Open ({{count}})`. i18next reads the top-level `count` for plural
+ * selection, so it stays the raw number; the locale-formatted text goes in
+ * `replace`, which i18next uses for interpolation instead of the options
+ * themselves. `formatInteger` lives in `@/lib/locale-format`; it is passed in
+ * so this module keeps importing nothing from there.
+ */
+export function pluralCountValues(count: number, formatted: string): Record<string, unknown> {
+  return { count, replace: { count: formatted } };
+}
+
 export function hashTranslationKey(text: string): string {
   return CRC32.str(text).toString();
 }

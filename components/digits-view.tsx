@@ -12,6 +12,7 @@ import { PinnedBuyBar } from '@/components/custom/pinned-buy-bar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useIsMobile } from '@/hooks/use-is-mobile';
 import { useAppTranslations } from '@/components/custom/i18n-provider';
+import { formatAmount } from '@/lib/locale-format';
 import { CurrentTickDisplay } from './current-tick-display';
 import { DigitStatsBar } from './digit-stats-bar';
 import { TradeControls } from './trade-controls';
@@ -193,7 +194,7 @@ export function DigitsView({
   // bordered band. A footer that moved after a redeploy is expected here, not a
   // regression.
   const inFlowFooter = !!appConfig && isMobile;
-  const { localize } = useAppTranslations();
+  const { localize, locale } = useAppTranslations();
   const digitTradeTypeOptions = getDigitTradeTypeOptions(localize);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
 
@@ -230,14 +231,14 @@ export function DigitsView({
       description: localize(
         'Buy price: {{buyPrice}} USD | Payout: {{payout}} USD | Balance: {{balance}} USD',
         {
-          buyPrice: buyResult.buyPrice.toFixed(2),
-          payout: buyResult.payout.toFixed(2),
-          balance: buyResult.balanceAfter.toFixed(2),
+          buyPrice: formatAmount(buyResult.buyPrice, locale),
+          payout: formatAmount(buyResult.payout, locale),
+          balance: formatAmount(buyResult.balanceAfter, locale),
         }
       ),
     });
     clearBuyResult();
-  }, [hasAppConfig, buyResult, clearBuyResult, localize]);
+  }, [hasAppConfig, buyResult, clearBuyResult, localize, locale]);
 
   // In edit mode, login/sign-up/account actions are inert (no OAuth navigation
   // out of the editor) — only the theme toggle stays interactive.

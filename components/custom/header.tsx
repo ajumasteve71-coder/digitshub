@@ -9,7 +9,7 @@ import { Localize } from '@deriv-com/translations';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import { LANGUAGE_LOCALES } from '@/lib/i18n';
+import { formatBalance } from '@/lib/locale-format';
 import { useAppTranslations } from '@/components/custom/i18n-provider';
 import { LanguageSwitcher } from '@/components/custom/language-switcher';
 import type { AuthState, DerivAccount } from '@deriv/core';
@@ -37,13 +37,6 @@ interface HeaderProps {
   showAppName?: boolean;
   /** Optional controls rendered to the left of the login/logout button (e.g. a theme toggle). */
   actions?: React.ReactNode;
-}
-
-function formatBalance(balance: string, locale: string): string {
-  return Number(balance).toLocaleString(locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
 }
 
 function AccountLabel({ type }: { type: 'demo' | 'real' }) {
@@ -261,8 +254,7 @@ export function Header({
   showAppName,
   actions,
 }: HeaderProps) {
-  const { currentLang, localize } = useAppTranslations();
-  const numberLocale = LANGUAGE_LOCALES[currentLang];
+  const { localize, locale } = useAppTranslations();
   const [logoError, setLogoError] = useState(false);
   const resolvedName = resolveHeaderAppName(appName);
   const shouldShowName = resolveShowAppName(showAppName);
@@ -327,7 +319,7 @@ export function Header({
                 <div className="min-w-0 text-left">
                   <AccountLabel type={activeAccount.account_type} />
                   <p className="text-base font-bold text-foreground whitespace-nowrap truncate">
-                    {formatBalance(activeAccount.balance, numberLocale)} {activeAccount.currency}
+                    {formatBalance(activeAccount.balance, locale)} {activeAccount.currency}
                   </p>
                 </div>
                 <svg
@@ -362,7 +354,7 @@ export function Header({
                   >
                     <AccountLabel type={account.account_type} />
                     <p className="text-base font-bold text-foreground">
-                      {formatBalance(account.balance, numberLocale)} {account.currency}
+                      {formatBalance(account.balance, locale)} {account.currency}
                     </p>
                   </button>
                 ))}

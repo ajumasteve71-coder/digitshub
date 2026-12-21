@@ -4,6 +4,8 @@ import { Localize } from '@deriv-com/translations';
 import { cn } from '@/lib/utils';
 import type { ClosedPosition } from '@/hooks/use-closed-positions';
 import { getSymbolDisplayName } from '@/lib/active-symbols-display-names';
+import { closedPositionProfitPercent, formatAmount, formatSignedAmount, isGainPosition } from '@/lib/locale-format';
+import { useAppTranslations } from '@/components/custom/i18n-provider';
 
 interface ClosedPositionCardProps {
   pos: ClosedPosition;
@@ -32,12 +34,13 @@ export function ClosedPositionCard({
   pos,
   contractTypeLabels,
 }: ClosedPositionCardProps) {
+  const { locale } = useAppTranslations();
   const { label: dirLabel } = getDirectionDisplay(
     pos.contract_type,
     contractTypeLabels
   );
   const profit = pos.sell_price - pos.buy_price;
-  const isProfit = profit >= 0;
+  const isProfit = isGainPosition(profit, closedPositionProfitPercent(pos.buy_price, pos.sell_price));
   const duration = pos.sell_time - pos.purchase_time;
 
   return (
@@ -78,8 +81,7 @@ export function ClosedPositionCard({
               isProfit ? 'text-emerald-500' : 'text-destructive'
             )}
           >
-            {isProfit ? '+' : ''}
-            {profit.toFixed(2)}
+            {formatSignedAmount(profit, locale)}
           </p>
         </div>
         <div>
@@ -87,7 +89,7 @@ export function ClosedPositionCard({
             <Localize i18n_default_text="Sell price:" />
           </p>
           <p className="text-base font-bold text-foreground">
-            {pos.sell_price.toFixed(2)}
+            {formatAmount(pos.sell_price, locale)}
           </p>
         </div>
         <div>
@@ -95,7 +97,7 @@ export function ClosedPositionCard({
             <Localize i18n_default_text="Stake:" />
           </p>
           <p className="text-base font-bold text-foreground">
-            {pos.buy_price.toFixed(2)}
+            {formatAmount(pos.buy_price, locale)}
           </p>
         </div>
         <div>
@@ -103,7 +105,7 @@ export function ClosedPositionCard({
             <Localize i18n_default_text="Payout:" />
           </p>
           <p className="text-base font-bold text-foreground">
-            {pos.payout.toFixed(2)}
+            {formatAmount(pos.payout, locale)}
           </p>
         </div>
       </div>

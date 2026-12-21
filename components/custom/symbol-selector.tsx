@@ -13,6 +13,7 @@ import {
 import type { ActiveSymbol } from '@deriv/core';
 import { getSubmarketDisplayName } from '@/lib/active-symbols-display-names';
 import { cn } from '@/lib/utils';
+import { formatPercent, formatPrice, formatTickPrice, tickDelta } from '@/lib/locale-format';
 import { useAppTranslations } from '@/components/custom/i18n-provider';
 
 interface SymbolSelectorProps {
@@ -31,31 +32,35 @@ interface SymbolSelectorProps {
 }
 
 interface SymbolMovement {
-  spot: string;
-  change: string;
-  changePercent: string;
-  isUp: boolean;
+  spot: number;
+  delta: number;
+  changePercent: number;
+  /** `+`, `-` or `` for a flat tick — decided here so the view never re-derives direction. */
+  sign: '+' | '-' | '';
 }
 
-/** Tick-to-tick movement of the active symbol, or null if there isn't enough data. */
-function computeMovement(
-  prices: number[] | undefined,
-  pipSize: number | undefined
-): SymbolMovement | null {
+/**
+ * Tick-to-tick movement of the active symbol, or null if there isn't enough data.
+ * `sign` is the one source of direction (text, colour and arrow all derive from
+ * it) and comes from the two quotes as printed (`tickDelta`), so the badge
+ * agrees with the spot: a move that changes the printed spot carries a sign and
+ * an arrow, one that does not reads an unsigned `0.00` with neither. The spot renders
+ * with `formatTickPrice`, the same `toFixed`-then-Intl rounding as the Rise/Fall
+ * price and the Digits tick, so one quote never shows two last digits on one
+ * screen; `delta` is the difference of those printed values, and the percentage
+ * is that printed change relative to the raw previous quote.
+ */
+function computeMovement(prices: number[] | undefined, decimals: number): SymbolMovement | null {
   if (!prices || prices.length < 2) return null;
   const spot = prices[prices.length - 1];
   const prev = prices[prices.length - 2];
   if (!Number.isFinite(spot) || !Number.isFinite(prev) || prev === 0) return null;
-  const decimals = pipSize ?? 2;
-  const delta = spot - prev;
-  const pct = (delta / prev) * 100;
-  const isUp = delta >= 0;
-  const sign = delta > 0 ? '+' : delta < 0 ? '-' : '';
+  const delta = tickDelta(spot, prev, decimals);
   return {
-    spot: spot.toFixed(decimals),
-    change: `${sign}${Math.abs(delta).toFixed(decimals)}`,
-    changePercent: `${Math.abs(pct).toFixed(2)}%`,
-    isUp,
+    spot,
+    delta,
+    changePercent: Math.abs((delta / prev) * 100),
+    sign: delta > 0 ? '+' : delta < 0 ? '-' : '',
   };
 }
 
@@ -84,12 +89,10 @@ export function SymbolSelector({
   prices,
   pipSize,
 }: SymbolSelectorProps) {
-  const { localize } = useAppTranslations();
+  const { localize, locale } = useAppTranslations();
   const grouped = useMemo(() => groupBySubmarket(symbols), [symbols]);
-  const movement = useMemo(
-    () => computeMovement(prices, pipSize),
-    [prices, pipSize]
-  );
+  const decimals = pipSize ?? 2;
+  const movement = useMemo(() => computeMovement(prices, decimals), [prices, decimals]);
 
   return (
     <Select
@@ -105,11 +108,13 @@ export function SymbolSelector({
             <span
               className={cn(
                 'flex items-center gap-1 text-xs font-medium tabular-nums',
-                movement.isUp ? 'text-emerald-600' : 'text-rose-600'
+                movement.sign === '+' && 'text-emerald-600',
+                movement.sign === '-' && 'text-rose-600',
+                movement.sign === '' && 'text-muted-foreground'
               )}
             >
-              {movement.spot} {movement.change} ({movement.changePercent})
-              <span aria-hidden>{movement.isUp ? '▲' : '▼'}</span>
+              {`${formatTickPrice(movement.spot, decimals, locale)} ${movement.sign}${formatPrice(Math.abs(movement.delta), decimals, locale)} (${formatPercent(movement.changePercent, 2, locale)})`}
+              {movement.sign !== '' && <span aria-hidden>{movement.sign === '+' ? '▲' : '▼'}</span>}
             </span>
           )}
         </div>
