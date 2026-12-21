@@ -1,1 +1,1 @@
-{"styles":{"buy":"a","tick":"c","stake":"c","symbol":"b","duration":"a","tradeType":"a","digitStats":"a","prediction":"a","contractMode":"a"},"order":["tradeType","symbol","tick","digitStats","contractMode","stake","duration","prediction","buy"],"buy":{"pinned":false}}
+{"styles":{"buy":"a","tick":"c","stake":"b","symbol":"b","duration":"c","tradeType":"a","digitStats":"a","prediction":"c","contractMode":"a"},"order":["tradeType","symbol","prediction","tick","digitStats","contractMode","stake","duration","buy"],"buy":{"pinned":false}}
